@@ -1,0 +1,475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FAC4861 Study Scheduler — Test 3</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+  :root {
+    --bg: #0f0f13;
+    --surface: #1a1a22;
+    --surface2: #22222e;
+    --border: #2e2e3e;
+    --text: #e8e8f0;
+    --muted: #888899;
+    --accent: #7c5cfc;
+    --accent-glow: rgba(124,92,252,0.15);
+    --green: #3dd68c;
+    --amber: #f5a623;
+    --red: #e24b4a;
+    --blue: #4fa8e8;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', system-ui, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; font-size: 15px; line-height: 1.6; }
+
+  header { padding: 2rem 2rem 1.5rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 1rem; }
+  .logo { display: flex; flex-direction: column; }
+  .logo .eyebrow { font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 600; }
+  .logo h1 { font-size: 22px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+
+  .countdown-pill { background: var(--accent-glow); border: 1px solid var(--accent); border-radius: 50px; padding: 6px 16px; font-size: 13px; color: var(--accent); font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .dot-live { width: 8px; height: 8px; background: var(--accent); border-radius: 50%; animation: pulse 1.5s ease-in-out infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.4;transform:scale(0.7)} }
+
+  main { max-width: 960px; margin: 0 auto; padding: 2rem; }
+  .section-label { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); font-weight: 600; margin-bottom: 1rem; }
+
+  /* Stats row */
+  .stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin-bottom: 2rem; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
+  .stat-card .label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.07em; margin-bottom: 4px; }
+  .stat-card .value { font-size: 22px; font-weight: 700; color: var(--text); }
+  .stat-card .sub { font-size: 11px; color: var(--muted); }
+
+  /* Progress */
+  .progress-bar-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; margin-bottom: 2rem; display: flex; align-items: center; gap: 16px; }
+  .progress-track { flex: 1; height: 8px; background: var(--surface2); border-radius: 50px; overflow: hidden; }
+  .progress-fill { height: 100%; background: var(--accent); border-radius: 50px; transition: width 0.4s ease; }
+  .progress-label { font-size: 13px; font-weight: 600; color: var(--accent); min-width: 36px; text-align: right; }
+  .progress-text { font-size: 12px; color: var(--muted); min-width: 130px; }
+
+  /* Notification */
+  .notif-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 1.25rem; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; margin-bottom: 2rem; }
+  .notif-info h3 { font-size: 15px; font-weight: 600; margin-bottom: 3px; }
+  .notif-info p { font-size: 12px; color: var(--muted); }
+  .notif-btn { background: var(--accent-glow); border: 1px solid var(--accent); color: var(--accent); border-radius: var(--radius); padding: 8px 18px; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background 0.15s; }
+  .notif-btn:hover { background: rgba(124,92,252,0.25); }
+  .notif-status { font-size: 12px; font-weight: 600; padding: 5px 12px; border-radius: 50px; }
+  .notif-on { background: rgba(61,214,140,0.12); color: var(--green); border: 1px solid rgba(61,214,140,0.3); }
+  .notif-off { background: var(--surface2); color: var(--muted); border: 1px solid var(--border); }
+
+  /* Next session bar */
+  .next-bar { background: rgba(124,92,252,0.07); border: 1px solid rgba(124,92,252,0.25); border-radius: var(--radius); padding: 10px 16px; font-size: 13px; color: var(--muted); margin-bottom: 2rem; display: none; align-items: center; gap: 10px; }
+  .next-bar.show { display: flex; }
+  .next-bar strong { color: var(--accent); }
+
+  /* Day blocks */
+  .day-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); margin-bottom: 14px; overflow: hidden; }
+  .day-header { padding: 0.85rem 1.25rem; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+  .day-name { font-weight: 700; font-size: 15px; }
+  .day-date { font-size: 12px; color: var(--muted); }
+
+  /* Block label (morning / evening) */
+  .block-label { padding: 5px 1.25rem; font-size: 11px; text-transform: uppercase; letter-spacing: 0.1em; font-weight: 700; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 6px; }
+  .block-morning { color: #f5a623; background: rgba(245,166,35,0.06); }
+  .block-evening { color: var(--blue); background: rgba(79,168,232,0.06); }
+
+  .session-row { display: flex; align-items: center; padding: 0.8rem 1.25rem; border-bottom: 1px solid var(--border); gap: 12px; transition: background 0.1s; }
+  .session-row:last-child { border-bottom: none; }
+  .session-row:hover { background: var(--surface2); }
+  .session-row.done { opacity: 0.4; }
+  .session-row.done .session-topic { text-decoration: line-through; }
+
+  .session-time { font-size: 12px; color: var(--muted); min-width: 95px; font-variant-numeric: tabular-nums; }
+  .topic-badge { display: inline-block; font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; min-width: 54px; text-align: center; letter-spacing: 0.04em; flex-shrink: 0; }
+  .badge-ias12 { background: rgba(79,168,232,0.15); color: #4fa8e8; border: 1px solid rgba(79,168,232,0.3); }
+  .badge-ias8  { background: rgba(61,214,140,0.12); color: #3dd68c; border: 1px solid rgba(61,214,140,0.25); }
+  .badge-ias16 { background: rgba(166,143,252,0.15); color: #a68ffc; border: 1px solid rgba(166,143,252,0.3); }
+  .badge-ias38 { background: rgba(245,166,35,0.12); color: #f5a623; border: 1px solid rgba(245,166,35,0.25); }
+  .badge-ias36 { background: rgba(232,120,120,0.15); color: #e87878; border: 1px solid rgba(232,120,120,0.3); }
+  .badge-review { background: rgba(136,136,153,0.12); color: var(--muted); border: 1px solid var(--border); }
+  .badge-break  { background: transparent; color: var(--muted); border: 1px solid var(--border); font-weight: 400; }
+
+  .session-topic { flex: 1; font-size: 13px; color: var(--text); }
+  .session-topic .sub { font-size: 11px; color: var(--muted); display: block; margin-top: 1px; }
+  .session-dur { font-size: 11px; color: var(--muted); min-width: 36px; text-align: right; }
+  .tick-btn { background: none; border: 1.5px solid var(--border); border-radius: 50%; width: 24px; height: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; transition: all 0.15s; flex-shrink: 0; }
+  .tick-btn:hover { border-color: var(--green); color: var(--green); }
+  .session-row.done .tick-btn { background: var(--green); border-color: var(--green); color: #fff; }
+
+  .legend { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1.5rem; }
+
+  .gen-btn { width: 100%; background: var(--accent); color: #fff; border: none; border-radius: var(--radius); padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; margin-bottom: 2rem; letter-spacing: 0.01em; transition: opacity 0.15s; }
+  .gen-btn:hover { opacity: 0.88; }
+
+  .empty-state { text-align: center; padding: 3rem 1rem; color: var(--muted); }
+  .empty-state i { font-size: 40px; margin-bottom: 1rem; display: block; opacity: 0.3; }
+  .empty-state p { font-size: 14px; }
+
+  footer { text-align: center; padding: 2rem; font-size: 12px; color: var(--muted); border-top: 1px solid var(--border); margin-top: 2rem; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <span class="eyebrow">FAC4861 — Test 3 · 30 June 2026</span>
+    <h1>Study Scheduler</h1>
+  </div>
+  <div class="countdown-pill">
+    <span class="dot-live"></span>
+    <span id="countdown-text">Loading...</span>
+  </div>
+</header>
+
+<main>
+
+  <!-- Notification -->
+  <div class="notif-card">
+    <div class="notif-info">
+      <h3><i class="fa-solid fa-bell" style="margin-right:6px;color:var(--accent)"></i>Study reminders</h3>
+      <p>Browser notifications 5 min before each session — works fully offline.</p>
+    </div>
+    <span id="notif-status" class="notif-status notif-off">Off</span>
+    <button class="notif-btn" onclick="requestNotifPermission()">Enable reminders</button>
+  </div>
+
+  <!-- Stats -->
+  <div class="section-label">Your study plan</div>
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="label">Study days</div>
+      <div class="value" id="stat-days">—</div>
+      <div class="sub">Mon – Fri</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Daily hours</div>
+      <div class="value">4h</div>
+      <div class="sub">03:00–05:00 + 18:00–20:00</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Total sessions</div>
+      <div class="value" id="stat-sessions">—</div>
+      <div class="sub">across all days</div>
+    </div>
+    <div class="stat-card">
+      <div class="label">Sessions done</div>
+      <div class="value" id="stat-done">0</div>
+      <div class="sub" id="stat-pct-sub">0% complete</div>
+    </div>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-bar-wrap">
+    <span class="progress-text" id="prog-text">0 of 0 done</span>
+    <div class="progress-track">
+      <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+    </div>
+    <span class="progress-label" id="prog-pct">0%</span>
+  </div>
+
+  <!-- Next session -->
+  <div class="next-bar" id="next-bar">
+    <i class="fa-solid fa-clock" style="color:var(--accent)"></i>
+    <span id="next-bar-text"></span>
+  </div>
+
+  <!-- Generate button -->
+  <button class="gen-btn" onclick="buildAndRender()">
+    <i class="fa-solid fa-calendar-plus" style="margin-right:8px"></i>Generate my timetable
+  </button>
+
+  <!-- Legend -->
+  <div class="legend">
+    <span class="topic-badge badge-ias12">IAS 12</span>
+    <span class="topic-badge badge-ias8">IAS 8</span>
+    <span class="topic-badge badge-ias16">IAS 16</span>
+    <span class="topic-badge badge-ias38">IAS 38</span>
+    <span class="topic-badge badge-ias36">IAS 36</span>
+    <span class="topic-badge badge-review">Review</span>
+  </div>
+
+  <div class="section-label" id="sched-label" style="display:none">Timetable — Mon to Fri until 30 June 2026</div>
+  <div id="schedule-output">
+    <div class="empty-state">
+      <i class="fa-regular fa-calendar"></i>
+      <p>Click Generate to build your timetable.</p>
+    </div>
+  </div>
+
+</main>
+
+<footer>FAC4861 · Test 3 · 30 June 2026 · 40 marks · 80 minutes · Open book (SAICA Handbook)</footer>
+
+<script>
+const TEST_DATE = new Date('2026-06-30T08:00:00');
+
+// All topic sessions drawn from the study guide
+const MORNING_TOPICS = [
+  { id:'ias12', code:'IAS 12', badge:'badge-ias12', title:'Income taxes', sub:'SFP method: tax base, temp differences, DTL vs DTA' },
+  { id:'ias12', code:'IAS 12', badge:'badge-ias12', title:'Income taxes', sub:'Current tax layout + CGT rules — land 80% × 27% = 21.6%' },
+  { id:'ias12', code:'IAS 12', badge:'badge-ias12', title:'Income taxes', sub:'Unused tax losses (3 scenarios) + tax rate reconciliation' },
+  { id:'ias8',  code:'IAS 8',  badge:'badge-ias8',  title:'Basis of preparation', sub:'Classify: policy change vs estimate change vs prior period error' },
+  { id:'ias8',  code:'IAS 8',  badge:'badge-ias8',  title:'Basis of preparation', sub:'Retrospective vs prospective + 3 SFPs rule (IFRS 18.37)' },
+  { id:'ias16', code:'IAS 16', badge:'badge-ias16', title:'PPE', sub:'Recognition, cost elements — what NOT to capitalise' },
+  { id:'ias16', code:'IAS 16', badge:'badge-ias16', title:'PPE', sub:'Component accounting + major inspection derecognition' },
+  { id:'ias16', code:'IAS 16', badge:'badge-ias16', title:'PPE', sub:'Revaluation model: P/L vs OCI split — land only' },
+  { id:'ias16', code:'IAS 16', badge:'badge-ias16', title:'PPE', sub:'Decommissioning: PV at acquisition, annual discount unwinding' },
+  { id:'ias38', code:'IAS 38', badge:'badge-ias38', title:'Intangibles', sub:'Internally generated vs acquired — recognition criteria' },
+  { id:'ias38', code:'IAS 38', badge:'badge-ias38', title:'Intangibles', sub:'Research (expense) vs development phase (capitalise — 6 criteria)' },
+  { id:'ias38', code:'IAS 38', badge:'badge-ias38', title:'Intangibles', sub:'Finite vs indefinite UL — change indefinite → finite (prospective)' },
+  { id:'ias38', code:'IAS 38', badge:'badge-ias38', title:'Intangibles', sub:'Section 11(gC): patents 5%, designs 10% — NOT apportioned' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment', sub:'When to test: indication vs annual (goodwill, indefinite UL intangibles)' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment', sub:'Recoverable amount: FVLCD vs VIU — excluded items' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment', sub:'Pre-tax discount rate conversion; nominal vs real rate rule' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment', sub:'CGU impairment allocation: steps 1–4, goodwill absorbs first' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment', sub:'Reversals: limit rule + goodwill NEVER reversed + revalued assets' },
+];
+
+const EVENING_TOPICS = [
+  { id:'ias16', code:'IAS 16', badge:'badge-ias16', title:'PPE note', sub:'Full movements reconciliation — gross CA, accum depreciation, additions, disposals' },
+  { id:'ias16', code:'IAS 16', badge:'badge-ias16', title:'PPE note', sub:'Deferred tax on revalued land: surplus × 80% × 27% through OCI never P/L' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment', sub:'VIU calculation: 5-year cash flows, pre-tax rate, exclude tax + financing' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment', sub:'Corporate asset allocation to CGUs — floor space method' },
+  { id:'ias38', code:'IAS 38', badge:'badge-ias38', title:'Intangibles note', sub:'Full note structure: cost, accum amort, movements, remaining UL disclosure' },
+  { id:'ias12', code:'IAS 12', badge:'badge-ias12', title:'Deferred tax', sub:'Impairment reduces CA → DTA may arise; revaluation increases CA → DTL' },
+  { id:'ias12', code:'IAS 12', badge:'badge-ias12', title:'Deferred tax', sub:'Land cost model: NO deferred tax on initial recognition (IAS 12.15(b) exemption)' },
+  { id:'review', code:'Review', badge:'badge-review', title:'Past paper 2025', sub:'Zibula (Pty) Ltd — IAS 16 land revaluation + IAS 36 VIU + IAS 38 trademark' },
+  { id:'review', code:'Review', badge:'badge-review', title:'Past paper 2024', sub:'Iva Holdings — decommissioning + Smart Silk development costs + CGU' },
+  { id:'review', code:'Review', badge:'badge-review', title:'Past paper 2023', sub:'Fence Ltd — full paper under timed conditions (80 min)' },
+  { id:'review', code:'Review', badge:'badge-review', title:'Exam technique', sub:'Common traps checklist + time strategy: PPE note first, anchor the other topics' },
+  { id:'review', code:'Review', badge:'badge-review', title:'Formula drill', sub:'All quick-reference formulas: deferred tax, VIU, CGT, depreciation, impairment' },
+  { id:'ias16', code:'IAS 16', badge:'badge-ias16', title:'PPE revision', sub:'Decommissioning journal + component depreciation template end-to-end' },
+  { id:'ias36', code:'IAS 36', badge:'badge-ias36', title:'Impairment revision', sub:'Full CGU question: allocate impairment, reverse, apply limit rule' },
+  { id:'ias38', code:'IAS 38', badge:'badge-ias38', title:'Intangibles revision', sub:'Development cost capitalisation + change UL from indefinite to finite' },
+  { id:'ias12', code:'IAS 12', badge:'badge-ias12', title:'Tax revision', sub:'Full tax rate reconciliation layout — underprovision, CGT, foreign income' },
+  { id:'review', code:'Review', badge:'badge-review', title:'Final revision', sub:'All traps rapid-fire: OCI vs P/L, goodwill never reversed, pre-tax rate, s11(gC)' },
+  { id:'review', code:'Review', badge:'badge-review', title:'Mock test', sub:'Attempt 2022 Alu Ltd or 2021 Kaseke Ltd under exam conditions' },
+];
+
+function addMins(t, m) {
+  const [h, min] = t.split(':').map(Number);
+  const tot = h * 60 + min + m;
+  return String(Math.floor(tot/60)%24).padStart(2,'0') + ':' + String(tot%60).padStart(2,'0');
+}
+
+function fmt(d) {
+  return d.toLocaleDateString('en-ZA', { weekday:'long', day:'numeric', month:'short', year:'numeric' });
+}
+
+let schedule = [];
+let notifsEnabled = false;
+let notifTimers = [];
+
+function buildAndRender() {
+  const today = new Date(); today.setHours(0,0,0,0);
+  const testDay = new Date('2026-06-30'); testDay.setHours(0,0,0,0);
+
+  // Collect Mon-Fri dates from today up to and including test day
+  const studyDates = [];
+  const cur = new Date(today);
+  while (cur <= testDay) {
+    const dow = cur.getDay(); // 0=Sun,1=Mon..5=Fri,6=Sat
+    if (dow >= 1 && dow <= 5) studyDates.push(new Date(cur));
+    cur.setDate(cur.getDate() + 1);
+  }
+
+  // Distribute morning topics (2 per day, 45 min each, 10 min break)
+  // Distribute evening topics (3 per day, 45 min each, 10 min break)
+  let mIdx = 0, eIdx = 0;
+  schedule = [];
+
+  studyDates.forEach(date => {
+    const dateStr = date.toISOString().split('T')[0];
+    const slots = [];
+
+    // --- MORNING BLOCK 03:00–05:00 ---
+    // 2 sessions × 45 min + 1 break × 10 min = 100 min (fits in 03:00–05:00)
+    slots.push({ type:'block', label:'Morning block', cls:'block-morning', icon:'fa-moon', time:'03:00 – 05:00' });
+    let t = '03:00';
+    for (let i = 0; i < 2; i++) {
+      const s = MORNING_TOPICS[mIdx % MORNING_TOPICS.length]; mIdx++;
+      const end = addMins(t, 45);
+      slots.push({ type:'session', ...s, startTime:t, endTime:end, id:`m_${dateStr}_${i}`, done:false });
+      t = end;
+      if (i < 1) {
+        const bEnd = addMins(t, 10);
+        slots.push({ type:'break', startTime:t, endTime:bEnd, label:'10-min break' });
+        t = bEnd;
+      }
+    }
+
+    // --- EVENING BLOCK 18:00–23:00 ---
+    // 4 sessions × 45 min + 3 breaks × 10 min = 210 min = 3h30 — finishes ~21:30; leaves buffer
+    slots.push({ type:'block', label:'Evening block', cls:'block-evening', icon:'fa-moon', time:'18:00 – 23:00' });
+    t = '18:00';
+    for (let i = 0; i < 4; i++) {
+      const s = EVENING_TOPICS[eIdx % EVENING_TOPICS.length]; eIdx++;
+      const end = addMins(t, 45);
+      slots.push({ type:'session', ...s, startTime:t, endTime:end, id:`e_${dateStr}_${i}`, done:false });
+      t = end;
+      if (i < 3) {
+        const bEnd = addMins(t, 15);
+        slots.push({ type:'break', startTime:t, endTime:bEnd, label:'15-min break' });
+        t = bEnd;
+      }
+    }
+
+    schedule.push({ label: fmt(date), date: dateStr, dateObj: date, slots });
+  });
+
+  localStorage.setItem('fac4861_v2', JSON.stringify(schedule));
+  renderSchedule();
+  scheduleNotifications();
+}
+
+function loadSaved() {
+  const s = localStorage.getItem('fac4861_v2');
+  if (s) { schedule = JSON.parse(s); renderSchedule(); }
+}
+
+function renderSchedule() {
+  const container = document.getElementById('schedule-output');
+  if (!schedule.length) return;
+
+  document.getElementById('sched-label').style.display = 'block';
+
+  let totalS = 0, doneS = 0;
+  let html = '';
+
+  schedule.forEach(day => {
+    const today = new Date(); today.setHours(0,0,0,0);
+    const dayDate = new Date(day.date); dayDate.setHours(0,0,0,0);
+    const isPast = dayDate < today;
+    const isToday = dayDate.getTime() === today.getTime();
+
+    html += `<div class="day-block" style="${isToday ? 'border-color:rgba(124,92,252,0.5)' : ''}">
+      <div class="day-header">
+        <span class="day-name">${isToday ? '⬤ ' : ''}${day.label}</span>
+        <span class="day-date" style="${isPast && !isToday ? 'color:var(--muted);opacity:.5' : ''}">${isPast && !isToday ? 'past' : ''}</span>
+      </div>`;
+
+    day.slots.forEach(slot => {
+      if (slot.type === 'block') {
+        html += `<div class="block-label ${slot.cls}">
+          <i class="fa-solid ${slot.icon}" style="font-size:11px"></i>${slot.label} &nbsp;·&nbsp; ${slot.time}
+        </div>`;
+      } else if (slot.type === 'break') {
+        html += `<div class="session-row">
+          <span class="session-time">${slot.startTime} – ${slot.endTime}</span>
+          <span class="topic-badge badge-break">Break</span>
+          <span class="session-topic" style="color:var(--muted);font-size:12px">${slot.label}</span>
+        </div>`;
+      } else {
+        totalS++;
+        if (slot.done) doneS++;
+        html += `<div class="session-row${slot.done ? ' done' : ''}" id="row_${slot.id}">
+          <span class="session-time">${slot.startTime} – ${slot.endTime}</span>
+          <span class="topic-badge ${slot.badge}">${slot.code}</span>
+          <span class="session-topic">${slot.title}<span class="sub">${slot.sub}</span></span>
+          <button class="tick-btn" onclick="toggleDone('${slot.id}')" title="Mark complete">
+            <i class="fa-solid fa-check"></i>
+          </button>
+        </div>`;
+      }
+    });
+    html += '</div>';
+  });
+
+  container.innerHTML = html;
+  updateStats(totalS, doneS);
+  updateNextBar();
+}
+
+function toggleDone(id) {
+  schedule.forEach(day => day.slots.forEach(s => { if (s.id === id) s.done = !s.done; }));
+  localStorage.setItem('fac4861_v2', JSON.stringify(schedule));
+  renderSchedule();
+}
+
+function updateStats(total, done) {
+  const pct = total ? Math.round((done/total)*100) : 0;
+  const studyDays = schedule.length;
+  document.getElementById('stat-days').textContent = studyDays;
+  document.getElementById('stat-sessions').textContent = total;
+  document.getElementById('stat-done').textContent = done;
+  document.getElementById('stat-pct-sub').textContent = pct + '% complete';
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-pct').textContent = pct + '%';
+  document.getElementById('prog-text').textContent = `${done} of ${total} sessions done`;
+}
+
+function updateNextBar() {
+  const now = new Date();
+  for (const day of schedule) {
+    for (const slot of day.slots) {
+      if (slot.type !== 'session' || slot.done) continue;
+      const slotDate = new Date(`${day.date}T${slot.startTime}:00`);
+      if (slotDate > now) {
+        const ms = slotDate - now;
+        const h = Math.floor(ms/3600000), m = Math.floor((ms%3600000)/60000);
+        const timeStr = h > 0 ? `in ${h}h ${m}m` : `in ${m} min`;
+        document.getElementById('next-bar-text').innerHTML =
+          `Next: <strong>${slot.code} — ${slot.sub}</strong> &nbsp;·&nbsp; ${timeStr} (${slot.startTime})`;
+        document.getElementById('next-bar').classList.add('show');
+        return;
+      }
+    }
+  }
+  document.getElementById('next-bar').classList.remove('show');
+}
+
+// Countdown
+function updateCountdown() {
+  const diff = TEST_DATE - new Date();
+  if (diff <= 0) { document.getElementById('countdown-text').textContent = 'Test day! Good luck!'; return; }
+  const d = Math.floor(diff/86400000), h = Math.floor((diff%86400000)/3600000), m = Math.floor((diff%3600000)/60000);
+  document.getElementById('countdown-text').textContent = d > 0 ? `${d}d ${h}h to test` : `${h}h ${m}m to test`;
+}
+updateCountdown(); setInterval(updateCountdown, 60000); setInterval(updateNextBar, 60000);
+
+// Notifications
+async function requestNotifPermission() {
+  if (!('Notification' in window)) { alert('Your browser does not support notifications. Use Chrome or Edge.'); return; }
+  const p = await Notification.requestPermission();
+  if (p === 'granted') {
+    notifsEnabled = true;
+    document.getElementById('notif-status').textContent = 'On';
+    document.getElementById('notif-status').className = 'notif-status notif-on';
+    scheduleNotifications();
+    new Notification('FAC4861 reminders on', { body: "You'll be notified 5 min before each session." });
+  } else {
+    alert('Notifications blocked. Allow them in your browser settings for this page (click the lock icon in the address bar).');
+  }
+}
+
+function scheduleNotifications() {
+  if (!notifsEnabled) return;
+  notifTimers.forEach(t => clearTimeout(t)); notifTimers = [];
+  const now = Date.now();
+  schedule.forEach(day => {
+    day.slots.forEach(slot => {
+      if (slot.type !== 'session' || slot.done) return;
+      const slotMs = new Date(`${day.date}T${slot.startTime}:00`).getTime();
+      const warn = slotMs - 5*60*1000;
+      if (warn > now) notifTimers.push(setTimeout(() =>
+        new Notification('FAC4861 — 5 minutes to study', { body: `${slot.code}: ${slot.sub}`, requireInteraction: true }), warn - now));
+      if (slotMs > now) notifTimers.push(setTimeout(() =>
+        new Notification('FAC4861 — Session starting NOW', { body: `${slot.code}: ${slot.sub}`, requireInteraction: true }), slotMs - now));
+    });
+  });
+}
+
+if (Notification.permission === 'granted') {
+  notifsEnabled = true;
+  document.getElementById('notif-status').textContent = 'On';
+  document.getElementById('notif-status').className = 'notif-status notif-on';
+}
+
+loadSaved();
+</script>
+</body>
+</html>
